@@ -1,0 +1,50 @@
+import datetime as dt
+
+from playwright.sync_api import Page, expect
+
+from pages.borrow_page import BorrowPage
+from pages.item_list_page import ItemListPage
+from pages.login_page import LoginPage
+
+
+def test_borrow_laptop_a(logged_in: Page) -> None:
+    logged_in.get_by_role("row", name="ノートPC A").get_by_role(
+        "link", name="借りる"
+    ).click()
+    expect(logged_in.get_by_role("heading", name="ノートPC A を借りる")).to_be_visible()
+
+
+def test_news_text(logged_in: Page) -> None:
+    news = logged_in.get_by_role("region", name="お知らせ")
+    expect(news).to_contain_text("棚卸し")
+
+
+def test_suzuki_login(page: Page) -> None:
+    page.goto("/login")
+    LoginPage(page).login("suzuki", "renshu-5678")
+    expect(page.get_by_text("suzuki さん")).to_be_visible()
+
+
+def test_borrow_two_items(logged_in: Page) -> None:
+    due = dt.date.today() + dt.timedelta(days=3)
+    ItemListPage(logged_in).open_borrow("ノートPC A")
+    BorrowPage(logged_in).borrow(due, "出張で使う")
+    logged_in.get_by_role("row", name="Web カメラ").get_by_role("link").click()
+    expect(logged_in.get_by_role("heading", name="Web カメラ を借りる")).to_be_visible()
+
+
+def test_news_loaded(logged_in: Page) -> None:
+    expect(logged_in.get_by_role("heading", name="備品の一覧")).to_be_visible()
+    expect(logged_in.get_by_role("region", name="お知らせ")).not_to_have_text(
+        "読み込み中…"
+    )
+
+
+def test_due_is_shown(logged_in: Page) -> None:
+    ItemListPage(logged_in).open_borrow("ノートPC A")
+    due = dt.date.today() + dt.timedelta(days=3)
+    # BorrowPage(logged_in).borrow(due.isoformat(), "出張で使う")
+    BorrowPage(logged_in).borrow(due, "出張で使う")
+    row = logged_in.get_by_role("row", name="ノートPC A")
+    # expect(row).to_contain_text("貸出中（tanaka・2026-12-29 まで）")
+    expect(row).to_contain_text(f"貸出中（tanaka・{due.isoformat()} まで）")

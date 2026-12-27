@@ -2,7 +2,7 @@ name: e2e
 
 on:
   push:
-  pull request:
+  pull_request:
 
 jobs:
   test:
